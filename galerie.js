@@ -1,9 +1,7 @@
 (() => {
   'use strict';
   const endpoint = 'https://script.google.com/macros/s/AKfycbx0mKRiZs3-1hr-ksz9dfZVOevmHF8nm9Q4bdm0I9FM5tFGchqqKSUuz53XTJycS648/exec';
-  let key = 'kb-noel-2026-officiel';
-  const day = new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const voteAction = document.getElementById('vote-action');
+  const key = 'kb-noel-2026-vote-navigateur';
   const section = document.getElementById('galerie');
   const status = document.getElementById('gallery-status');
   const grid = document.getElementById('gallery-grid');
@@ -51,12 +49,10 @@
       const data = await response.json();
       if (data.statut === 'OK') {
         finished = true;
-        try { localStorage.setItem(key+'-confirmed', String(numero)); } catch (_) {}
         button.textContent = 'Vote enregistré ✓';
         status.textContent = data.message || 'Merci ! Votre vote a été enregistré.';
       } else if (data.statut === 'DEJA_VOTE') {
         finished = true;
-        try { localStorage.setItem(key+'-confirmed', 'oui'); } catch (_) {}
         button.textContent = original;
         status.textContent = 'Un vote a déjà été enregistré depuis ce navigateur.';
       } else if (data.statut === 'FERME') {
@@ -103,26 +99,11 @@
       if (data.statut !== 'OK' || !Array.isArray(data.dessins) || typeof data.galerieOuverte !== 'boolean' || typeof data.votesOuverts !== 'boolean') throw Error('Serveur incompatible');
       if (!data.galerieOuverte) return;
       section.hidden = false;
-      // Le serveur reste l'autorité pour l'ouverture et le comptage.
-      const test = data.mode === 'TEST' || (data.mode === undefined && (day < '2026-12-15' || day > '2026-12-22'));
-      key = test ? 'kb-noel-2026-test' : 'kb-noel-2026-officiel';
-      if (test) {
-        heroStatus.textContent = 'Essai technique — inscriptions et votes de test.';
-        action.textContent = 'Participer au concours'; action.href = 'https://tally.so/r/xVaYq5'; action.hidden = false;
-      }
       if (data.votesOuverts) {
-        if (!test) { action.hidden = true; heroStatus.textContent = 'À vous de choisir votre dessin préféré !'; }
-        voteAction.hidden = false;
-      } else if (day === '2026-12-22') {
-        voteAction.textContent = 'Voir les dessins'; voteAction.hidden = false;
+        heroStatus.textContent = 'À vous de choisir votre dessin préféré !';
+        action.textContent = 'Voir les dessins et voter'; action.href = '#galerie'; action.hidden = false;
       }
       render(data.dessins, data.votesOuverts === true);
-      if (data.votesOuverts) {
-        try {
-          const previous = localStorage.getItem(key+'-confirmed');
-          if (previous) { finished = true; lockButtons(); status.textContent = 'Un vote a déjà été enregistré depuis ce navigateur.'; }
-        } catch (_) {}
-      }
     } catch (_) {
       section.hidden = false;
       status.textContent = 'La galerie est temporairement indisponible.';
